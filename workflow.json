@@ -1,0 +1,695 @@
+{
+  "name": "Midterm Exam",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Google Workspace Auto Upload Form",
+        "formDescription": "Upload a document and specify a target date. Once submitted, the automation will upload your file to Google Drive, summarize its contents, add the summary to Google Calendar as an event, record details in Google Sheets, and send you an email confirmation.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Date",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "File",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf, .docx",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        864,
+        384
+      ],
+      "id": "d9c86d2e-baf4-439e-862f-e155d753b8de",
+      "name": "On form submission",
+      "webhookId": "4f9b7c05-4a85-4b5b-adc8-a65d2494c6f0"
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "File",
+        "name": "={{ $json.File.filename }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "https://drive.google.com/drive/u/0/folders/1RD4Z3lH1Ee_MHPknTAS75dtBKTQxziYb",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1088,
+        384
+      ],
+      "id": "9c275810-b78d-4cf1-8995-1ac9ac31e804",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "85yS7eAtqPSAqlcI",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "={{ $('On form submission').item.json.Date }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1RD4Z3lH1Ee_MHPknTAS75dtBKTQxziYb",
+          "mode": "list",
+          "cachedResultName": "Form Upload",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1RD4Z3lH1Ee_MHPknTAS75dtBKTQxziYb"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1760,
+        456
+      ],
+      "id": "431c9905-54fe-4c74-8ba8-62380e3607b7",
+      "name": "Create folder",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "85yS7eAtqPSAqlcI",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "move",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Upload file').item.json.id }}",
+          "mode": "id"
+        },
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1984,
+        384
+      ],
+      "id": "9f04b5d5-7e26-4958-b9ea-ad324f23df3e",
+      "name": "Move file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "85yS7eAtqPSAqlcI",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Input: {{ $json.data ?? $json.text }}",
+        "options": {
+          "systemMessage": "You are a text summarizer assistant. Summarize the text from the input file briefly and concisely in one paragraph."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        384
+      ],
+      "id": "593f6a82-1bc0-4f0f-8bcd-e2648be8d3b4",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2888,
+        608
+      ],
+      "id": "2ccecda6-0fe0-4f86-b851-16bde74907be",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "5c3UwYPjsrmqQmzw",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $workflow.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        3016,
+        608
+      ],
+      "id": "421e3430-f917-43a5-abf3-9b10fb43533f",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "destinationOutputField": "data"
+      },
+      "type": "n8n-nodes-docx-converter.docxToText",
+      "typeVersion": 1,
+      "position": [
+        2656,
+        480
+      ],
+      "id": "f2b7c793-97dc-4377-b0f5-0ed2c59fcaec",
+      "name": "DOCX to Text"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1r4k4pZ5V6Wlh-2fCCdgUS6xesqtHrqzFb5fmjsZPpHw/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r4k4pZ5V6Wlh-2fCCdgUS6xesqtHrqzFb5fmjsZPpHw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $('On form submission').item.json.submittedAt }}",
+            "Email": "={{ $('On form submission').item.json.Email }}",
+            "File": "={{ $('On form submission').item.json.File.filename }}, https://drive.google.com/drive/u/0/folders/{{ $('If').item.json.id ?? $('Create folder').item.json.id }}",
+            "Date": "={{ $('On form submission').item.json.Date }}",
+            "Summary": "={{ $json.output }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "File",
+              "displayName": "File",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3232,
+        384
+      ],
+      "id": "01cb61ac-0a0b-408d-ae32-4f9fe31c30d1",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7sIrFyg11hdJtWni",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "sotes73@gmail.com",
+          "mode": "list",
+          "cachedResultName": "sotes73@gmail.com"
+        },
+        "start": "={{ $('On form submission').item.json.Date }}",
+        "end": "={{ $('On form submission').item.json.Date }}",
+        "additionalFields": {
+          "allday": "yes",
+          "attendees": [
+            "={{ $('On form submission').item.json.Email }}"
+          ],
+          "description": "={{ $('AI Agent').item.json.output }}",
+          "summary": "=Summary Upload -  {{ $('On form submission').item.json.File.filename }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        3456,
+        384
+      ],
+      "id": "da7c01ce-01e2-46df-bed0-109d9f80ed54",
+      "name": "Create an event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "1iVWAus2ZZ1cENBP",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').item.json.Email }}",
+        "subject": "Google Workspace Auto Upload Form - Form Submission Confirmation",
+        "message": "=This message is to confirm the submission of your form. See the details below:\n<br>\n<br>\n<b>File Name:</b> <i>{{ $('On form submission').item.json.File.filename }}</i><br>\n<b>Summary:</b>  {{ $('AI Agent').item.json.output }}<br>\n<b>Google Drive Link:</b> https://drive.google.com/drive/u/0/folders/{{ $('If').item.json.id ?? $('Create folder').item.json.id }}<br>\n<b>Calendar Event Link:</b> {{ $json.htmlLink }}",
+        "options": {
+          "ccList": "sotes73@gmail.com"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3680,
+        384
+      ],
+      "id": "2c7899ea-b0a9-4d4b-b54b-1acdca62872c",
+      "name": "Send a message",
+      "webhookId": "c71885aa-24e2-4866-8afa-d9b88f1f68bc",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ns1E4UCuDcprswcd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        2656,
+        288
+      ],
+      "id": "4674c54b-680b-4091-9141-d51a7489b9a2",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2208,
+        384
+      ],
+      "id": "7ec39343-c800-403e-8b8e-332e60aef8b2",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "85yS7eAtqPSAqlcI",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ $('On form submission').item.json.Date }}",
+        "filter": {
+          "driveId": {
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "value": "1RD4Z3lH1Ee_MHPknTAS75dtBKTQxziYb",
+            "mode": "list",
+            "cachedResultName": "Form Upload",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1RD4Z3lH1Ee_MHPknTAS75dtBKTQxziYb"
+          },
+          "whatToSearch": "folders"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1312,
+        384
+      ],
+      "id": "edc1f8fe-c6e6-4d9f-9b68-ec1b140b4300",
+      "name": "Search files and folders",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "85yS7eAtqPSAqlcI",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7906e09d-54d0-4527-a061-9011b541d001",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1536,
+        384
+      ],
+      "id": "668c10e3-1dbd-4eb9-a02e-11165eb742a8",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c6446eb5-3080-4caf-9914-81aa95e678f4",
+              "leftValue": "={{ $('On form submission').item.json.File.filename.split('.')[1] }}",
+              "rightValue": "pdf",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2432,
+        384
+      ],
+      "id": "2c3c56be-d956-42ae-ad14-58c1cca8b196",
+      "name": "If1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create folder": {
+      "main": [
+        [
+          {
+            "node": "Move file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Move file": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DOCX to Text": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Move file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DOCX to Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c11082e5-ebb8-4c8b-b06d-ebf0dde09b1d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f77eb428698e4fa821315d92d3563f9b9303e099c336bfbfcde8211a81198b08"
+  },
+  "id": "G2QQtcAJzeqgaiP8",
+  "tags": []
+}
