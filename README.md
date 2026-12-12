@@ -1,6 +1,6 @@
-# Workspace Auto-Summarizer
+# AI Document Summarizer & Scheduler for Google Workspace
 
-**Google Workspace workflow: auto-summarize an uploaded file, record it to a sheet, and schedule an event.**
+**Upload a file through a form. It gets summarized by AI, filed in Google Drive in a folder for its date, and scheduled as a Google Calendar event on that date with the summary as the description.**
 Built October 2025.
 
 A public n8n form takes an email, a target date and a `.pdf` or `.docx` file. The workflow then:
